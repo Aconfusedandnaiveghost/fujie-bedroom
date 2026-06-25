@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>福杰 · 把抽象情绪变成视觉空间</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(rgba(31,27,24,0.7), rgba(31,27,24,0.7)), url('assets/bg-page.png') center/cover fixed;
+    color: #dcd8d4;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0a0a0a; }
+  ::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #666; }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 24px 48px; display: flex; justify-content: space-between; align-items: flex-start;
+    transition: all 0.4s ease;
+  }
+  header.scrolled {
+    background: rgba(31,27,24,0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    padding: 16px 48px;
+  }
+  .header-left .name { font-size: 18px; font-weight: 600; letter-spacing: 2px; color: #fff; }
+  .header-left .tagline { font-size: 12px; color: #888; letter-spacing: 3px; margin-top: 2px; font-weight: 300; }
+  .header-right { display: flex; gap: 32px; font-size: 13px; }
+  .header-right a { color: #777; text-decoration: none; letter-spacing: 1px; transition: color 0.3s; cursor: pointer; position: relative; }
+  .header-right a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px; background: #c49a6c; transition: width 0.3s; }
+  .header-right a:hover { color: #c49a6c; }
+  .header-right a:hover::after { width: 100%; }
+  .header-right a.active { color: #c49a6c; }
+
+  .hero {
+    height: 100vh; display: flex; flex-direction: column; justify-content: center;
+    align-items: center; text-align: center; padding: 120px 24px 80px; position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 50% at 50% 60%, rgba(196,154,108,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-sub { font-size: 13px; letter-spacing: 6px; color: #666; margin-bottom: 24px; font-weight: 300; }
+  .hero-title { font-size: clamp(42px, 8vw, 96px); font-weight: 200; color: #fff; letter-spacing: 8px; line-height: 1.1; margin-bottom: 20px; }
+  .hero-title em { font-style: normal; color: #c49a6c; font-weight: 400; }
+  .hero-desc { font-size: 15px; color: #666; max-width: 420px; letter-spacing: 2px; font-weight: 300; line-height: 1.8; }
+  .hero-scroll { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: #444; font-size: 11px; letter-spacing: 3px; animation: float 2s ease-in-out infinite; }
+  .hero-scroll .line { width: 1px; height: 40px; background: linear-gradient(to bottom, #444, transparent); }
+  @keyframes float { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-8px); } }
+
+  .gallery-section { padding: 80px 48px 120px; max-width: 1440px; margin: 0 auto; }
+  .gallery-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 48px; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .gallery-header .section-title { font-size: 16px; letter-spacing: 4px; color: #ccc; font-weight: 300; }
+  .gallery-header .section-count { font-size: 14px; color: #aaa; letter-spacing: 2px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 2px; background: #111; }
+  .grid-item { position: relative; aspect-ratio: 16/10; overflow: hidden; cursor: pointer; background: #111; }
+  .grid-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease, filter 0.6s ease; filter: saturate(0.9) brightness(0.85); }
+  .grid-item:hover img { transform: scale(1.05); filter: saturate(1) brightness(1); }
+  .grid-item .overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.2) 40%, transparent 60%); opacity: 0; transition: opacity 0.4s ease; display: flex; flex-direction: column; justify-content: flex-end; padding: 28px; }
+  .grid-item:hover .overlay { opacity: 1; }
+  .grid-item .overlay .room-title { font-size: 16px; font-weight: 500; color: #fff; margin-bottom: 4px; transform: translateY(10px); transition: transform 0.4s ease 0.05s; }
+  .grid-item:hover .overlay .room-title { transform: translateY(0); }
+  .grid-item .overlay .room-meta { font-size: 12px; color: #888; letter-spacing: 1px; transform: translateY(10px); transition: transform 0.4s ease 0.1s; }
+  .grid-item:hover .overlay .room-meta { transform: translateY(0); }
+  .grid-item .badge { position: absolute; top: 16px; right: 16px; background: rgba(196,154,108,0.15); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #c49a6c; font-size: 10px; padding: 4px 12px; border-radius: 20px; letter-spacing: 2px; border: 1px solid rgba(196,154,108,0.2); opacity: 0; transition: opacity 0.4s ease; }
+  .grid-item:hover .badge { opacity: 1; }
+
+  .mood-section { padding: 100px 0; overflow: hidden; }
+  .mood-header { padding: 0 48px 48px; max-width: 1440px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; }
+  .mood-header .section-title { font-size: 16px; letter-spacing: 4px; color: #ccc; font-weight: 300; }
+  .mood-header .mood-counter { font-size: 14px; color: #aaa; letter-spacing: 2px; }
+  .mood-carousel { position: relative; width: 100%; height: 70vh; min-height: 480px; max-height: 820px; overflow: hidden; }
+  .mood-track { display: flex; height: 100%; transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1); will-change: transform; }
+  .mood-slide { flex: 0 0 100%; height: 100%; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: transparent; }
+  .mood-slide img { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.8s ease; opacity: 0.5; }
+  .mood-slide.active img { opacity: 1; }
+  .mood-slide .mood-content { position: absolute; bottom: 80px; left: 48px; right: 48px; max-width: 640px; opacity: 0; transform: translateY(20px); transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s; }
+  .mood-slide.active .mood-content { opacity: 1; transform: translateY(0); }
+  .mood-slide .mood-content .mood-number { font-size: 11px; letter-spacing: 4px; color: rgba(255,255,255,0.35); font-weight: 300; margin-bottom: 8px; }
+  .mood-slide .mood-content .mood-title { font-size: clamp(24px, 3vw, 36px); font-weight: 300; color: #2d2520; letter-spacing: 2px; margin-bottom: 12px; background: linear-gradient(135deg, #00c853, #00e676, #69f0ae); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .mood-slide .mood-content .mood-desc { font-size: 15px; color: #fff; line-height: 1.8; letter-spacing: 1px; font-weight: 300; max-width: 480px; }
+  .mood-arrows { position: absolute; bottom: 80px; right: 48px; display: flex; gap: 12px; z-index: 5; }
+  .mood-arrows button { width: 48px; height: 48px; border: 1px solid rgba(61,53,48,0.15); background: rgba(245,239,232,0.6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 50%; color: #6a5a4a; cursor: pointer; font-size: 18px; transition: all 0.3s; }
+  .mood-arrows button:hover { border-color: rgba(61,53,48,0.3); color: #3d3530; background: rgba(245,239,232,0.85); }
+  .mood-dots { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 5; }
+  .mood-dots button { width: 6px; height: 6px; border: none; border-radius: 50%; background: rgba(61,53,48,0.2); cursor: pointer; transition: all 0.4s; padding: 0; }
+  .mood-dots button.active { width: 28px; border-radius: 4px; background: #c49a6c; }
+  .mood-dots button:hover:not(.active) { background: rgba(61,53,48,0.4); }
+
+  .about-section { padding: 80px 48px 120px; max-width: 680px; margin: 0 auto; text-align: center; }
+  .about-section h2 { font-size: 13px; letter-spacing: 6px; color: #ccc; font-weight: 300; margin-bottom: 32px; }
+  .about-section p { font-size: 18px; color: #ddd; line-height: 2.2; letter-spacing: 1px; font-weight: 300; background: linear-gradient(135deg, #f0e6d8, #c49a6c, #f0e6d8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .about-section .social-links { display: flex; justify-content: center; gap: 28px; margin-top: 44px; }
+  .about-section .social-links a { color: #bbb; text-decoration: none; font-size: 14px; letter-spacing: 1px; transition: all 0.3s; }
+  .about-section .social-links a:hover { color: #c49a6c; text-shadow: 0 0 12px rgba(196,154,108,0.4); }
+  .about-section .wechat { margin-top: 32px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .about-section .wechat .label { color: #aaa; font-size: 13px; letter-spacing: 2px; }
+  .about-section .wechat .id { color: #c49a6c; font-size: 18px; letter-spacing: 3px; font-weight: 400; }
+
+  footer { padding: 48px; text-align: center; font-size: 11px; color: #aaa; letter-spacing: 2px; border-top: 1px solid rgba(255,255,255,0.04); }
+
+  .detail-overlay { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.97); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+  .detail-overlay.open { opacity: 1; pointer-events: auto; }
+  .detail-close { position: absolute; top: 32px; right: 32px; z-index: 10; width: 48px; height: 48px; border: none; background: rgba(255,255,255,0.05); border-radius: 50%; color: #888; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+  .detail-close:hover { background: rgba(255,255,255,0.1); color: #fff; transform: rotate(90deg); }
+  .detail-content { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 80px 48px; position: relative; }
+  .detail-image-container { position: relative; max-width: 90vw; max-height: 75vh; overflow: hidden; border-radius: 4px; }
+  .detail-image-container img { width: 100%; height: 100%; object-fit: contain; transition: opacity 0.5s ease; display: block; }
+  .detail-image-container img.fade-out { opacity: 0; }
+  .detail-toggle { display: flex; gap: 0; margin-top: 32px; background: rgba(255,255,255,0.04); border-radius: 24px; padding: 4px; border: 1px solid rgba(255,255,255,0.06); }
+  .detail-toggle button { padding: 10px 24px; border: none; background: transparent; color: #666; font-size: 13px; letter-spacing: 2px; cursor: pointer; border-radius: 20px; transition: all 0.3s; font-family: inherit; }
+  .detail-toggle button.active { background: rgba(196,154,108,0.15); color: #c49a6c; }
+  .detail-info { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); text-align: center; }
+  .detail-info .detail-title { font-size: 14px; color: #fff; letter-spacing: 2px; font-weight: 400; }
+  .detail-info .detail-desc { font-size: 12px; color: #555; letter-spacing: 1px; margin-top: 4px; font-weight: 300; }
+  .detail-nav { position: absolute; bottom: 40px; right: 48px; display: flex; gap: 12px; }
+  .detail-nav button { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); border-radius: 50%; color: #666; cursor: pointer; font-size: 16px; transition: all 0.3s; }
+  .detail-nav button:hover { border-color: rgba(255,255,255,0.2); color: #fff; background: rgba(255,255,255,0.06); }
+  .detail-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  @media (max-width: 768px) {
+    header { padding: 16px 20px; }
+    header.scrolled { padding: 12px 20px; }
+    .header-left .name { font-size: 15px; }
+    .header-right { gap: 16px; font-size: 11px; }
+    .gallery-section { padding: 60px 16px 80px; }
+    .grid { grid-template-columns: 1fr; gap: 2px; }
+    .detail-content { padding: 60px 16px; }
+    .detail-image-container { max-width: 100vw; max-height: 60vh; }
+    .detail-close { top: 16px; right: 16px; width: 40px; height: 40px; font-size: 18px; }
+    .detail-info { bottom: 100px; }
+    .detail-nav { bottom: 100px; right: 50%; transform: translateX(50%); }
+    .about-section { padding: 60px 20px 80px; }
+    .mood-header { padding: 0 20px 32px; }
+    .mood-carousel { height: 65vh; min-height: 400px; }
+    .mood-slide .mood-content { bottom: 120px; left: 20px; right: 20px; }
+    .mood-arrows { bottom: 120px; right: 20px; }
+    .mood-arrows button { width: 40px; height: 40px; font-size: 15px; }
+    footer { padding: 32px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header id="header">
+  <div class="header-left">
+    <div class="name">福杰</div>
+    <div class="tagline">把抽象情绪变成视觉空间</div>
+  </div>
+  <div class="header-right">
+    <a href="#works" class="active">作品</a>
+    <a href="#mood">情绪</a>
+    <a href="#about">关于</a>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-sub">— ROOM SPACE AESTHETICS —</div>
+  <h1 class="hero-title">把<em>抽象情绪</em><br>变成视觉空间</h1>
+  <p class="hero-desc">同一间房，两种状态。<br>标注与留白之间，情绪被看见。</p>
+  <div class="hero-scroll"><span>向下</span><div class="line"></div></div>
+</section>
+
+<section class="gallery-section" id="works">
+  <div class="gallery-header">
+    <div class="section-title">| 作品集</div>
+    <div class="section-count"><span id="roomCount">0</span> 间房间 · 持续生长中</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="mood-section" id="mood">
+  <div class="mood-header">
+    <div class="section-title">| 情绪卧室合集</div>
+    <div class="mood-counter"><span id="moodCount">0</span> 张 · 持续收录中</div>
+  </div>
+  <div class="mood-carousel">
+    <div class="mood-track" id="moodTrack"></div>
+    <div class="mood-arrows">
+      <button onclick="prevMood()">←</button>
+      <button onclick="nextMood()">→</button>
+    </div>
+    <div class="mood-dots" id="moodDots"></div>
+  </div>
+</section>
+
+<section class="about-section" id="about">
+  <h2>| 关于我</h2>
+  <p>
+    我是福杰，一个试图把抽象情绪变成视觉空间的人。<br>
+    每一间房间都是一次实验。<br>
+    同样的空间，不同的情绪状态。<br>
+    带标注时看见设计逻辑，未标注时感受空间本身。<br>
+    我的作品不在别处，就在这些 8平方米 到 30平方米 的小世界里。
+  </p>
+  <div class="social-links">
+    <a href="https://www.douyin.com/user/MS4wLjABAAAAlZdnS93laakfFoCFuF9Qj3S2OZCRa-Qvjq8JoatbGGytjUGnsnI32eQmp9inOqkK" target="_blank">抖音 @福杰</a>
+    <a href="https://www.xiaohongshu.com/user/profile/65953cb0000000001f01373a" target="_blank">小红书 @福杰</a>
+    <a href="#">作品集 · 持续更新中</a>
+  </div>
+  <div class="wechat">
+    <span class="label">微信</span>
+    <span class="id">yukio6686</span>
+  </div>
+</section>
+
+<footer>福杰 · 把抽象情绪变成视觉空间 · &copy; 2026</footer>
+
+<div class="detail-overlay" id="detail">
+  <button class="detail-close" onclick="closeDetail()">&#10005;</button>
+  <div class="detail-content">
+    <div class="detail-image-container" id="detailImageContainer">
+      <img id="detailImage" src="" alt="room detail">
+    </div>
+    <div class="detail-toggle" id="detailToggle">
+      <button class="active" data-mode="annotated" onclick="switchMode('annotated')">&#9998; 带标注</button>
+      <button data-mode="clean" onclick="switchMode('clean')">&#9711; 未标注</button>
+    </div>
+    <div class="detail-info">
+      <div class="detail-title" id="detailTitle">——</div>
+      <div class="detail-desc" id="detailDesc">——</div>
+    </div>
+    <div class="detail-nav">
+      <button onclick="navRoom(-1)" id="prevBtn">&#8592;</button>
+      <button onclick="navRoom(1)" id="nextBtn">&#8594;</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var rooms = [
+  { title: '深色系小卧室', subtitle: '木地板 · 紧凑布局', annotated: 'assets/img02.png', clean: 'assets/img01.png', thumbnail: 'assets/img02.png' },
+  { title: '暖色调卧室', subtitle: '深色木地板 · 温馨氛围', annotated: 'assets/img03.png', clean: 'assets/img04.png', thumbnail: 'assets/img03.png' },
+  { title: '暖色系卧室', subtitle: '浅色木地板 · 通透感', annotated: 'assets/img05.png', clean: 'assets/img06.png', thumbnail: 'assets/img05.png' },
+  { title: '中性调卧室', subtitle: '浅色床品 · 干净利落', annotated: 'assets/img08.png', clean: 'assets/img07.png', thumbnail: 'assets/img08.png' },
+  { title: '深灰质感卧室', subtitle: '深色紧凑 · 安静内敛', annotated: 'assets/img10.png', clean: 'assets/img09.png', thumbnail: 'assets/img09.png' },
+  { title: '暗夜极简卧室', subtitle: '全黑基调 · 紧凑布局', annotated: 'assets/img11.png', clean: 'assets/img12.png', thumbnail: 'assets/img11.png' },
+  { title: '深木质感男生公寓', subtitle: '暖光氛围 · 高效收纳', annotated: 'assets/img13.png', clean: 'assets/img14.png', thumbnail: 'assets/img14.png' },
+  { title: '现代轻奢观景卧室', subtitle: '流畅动线 · 功能复合空间', annotated: 'assets/img15.png', clean: 'assets/img16.png', thumbnail: 'assets/img16.png' },
+  { title: '极简黑白卧室', subtitle: '极简黑白 · 功能整合', annotated: 'assets/img18.png', clean: 'assets/img17.png', thumbnail: 'assets/img17.png' },
+  { title: '深夜电竞卧室', subtitle: '原木极简 · 潮玩收藏', annotated: 'assets/img20.png', clean: 'assets/img19.png', thumbnail: 'assets/img19.png' },
+  { title: '双人电竞卧室', subtitle: '双电竞位 · 沉浸式娱乐', annotated: 'assets/img22.png', clean: 'assets/img21.png', thumbnail: 'assets/img21.png' },
+  { title: '深木都市居所', subtitle: '工作生活 · 无缝融合', annotated: 'assets/img24.png', clean: 'assets/img23.png', thumbnail: 'assets/img23.png' },
+  { title: '阳光轻奢主卧', subtitle: '睡眠休闲 · 创作空间', annotated: 'assets/img26.png', clean: 'assets/img25.png', thumbnail: 'assets/img25.png' },
+  { title: '日光电竞卧居', subtitle: '安睡休憩・电竞娱乐', annotated: 'assets/img28.png', clean: 'assets/img27.png', thumbnail: 'assets/img27.png' },
+  { title: '日光多功能主卧', subtitle: '居家安眠・数码办公', annotated: 'assets/img30.png', clean: 'assets/img29.png', thumbnail: 'assets/img29.png' },
+  { title: '卧室 · 原木风', subtitle: '深色木地板 · 落地窗', annotated: 'assets/room-sunny-clean.png', clean: 'assets/room-overcast-annotated.png', thumbnail: 'assets/room-overcast-annotated.png' },
+];
+
+var currentIndex = 0;
+var currentMode = 'annotated';
+
+function renderGrid() {
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (var i = 0; i < rooms.length; i++) {
+    var room = rooms[i];
+    var div = document.createElement('div');
+    div.className = 'grid-item';
+    div.innerHTML = '<img src="' + room.thumbnail + '" alt="' + room.title + '" loading="lazy"><div class="badge">标注 · 留白</div><div class="overlay"><div class="room-title">' + room.title + '</div><div class="room-meta">' + room.subtitle + '</div></div>';
+    div.addEventListener('click', (function(idx) { return function() { openDetail(idx); }; })(i));
+    grid.appendChild(div);
+  }
+  document.getElementById('roomCount').textContent = rooms.length;
+}
+
+function openDetail(index) {
+  currentIndex = index;
+  var room = rooms[index];
+  document.getElementById('detail').classList.add('open');
+  document.getElementById('detailTitle').textContent = room.title;
+  document.getElementById('detailDesc').textContent = room.subtitle;
+  document.getElementById('prevBtn').disabled = index <= 0;
+  document.getElementById('nextBtn').disabled = index >= rooms.length - 1;
+  currentMode = 'annotated';
+  document.querySelectorAll('#detailToggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelector('#detailToggle button[data-mode="annotated"]').classList.add('active');
+  document.getElementById('detailImage').src = room.annotated;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+  document.getElementById('detail').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function switchMode(mode) {
+  var room = rooms[currentIndex];
+  currentMode = mode;
+  var img = document.getElementById('detailImage');
+  img.classList.add('fade-out');
+  setTimeout(function() {
+    img.src = mode === 'annotated' ? room.annotated : room.clean;
+    img.classList.remove('fade-out');
+  }, 250);
+  document.querySelectorAll('#detailToggle button').forEach(function(b) { b.classList.remove('active'); });
+  document.querySelector('#detailToggle button[data-mode="' + mode + '"]').classList.add('active');
+}
+
+function navRoom(dir) {
+  var next = currentIndex + dir;
+  if (next < 0 || next >= rooms.length) return;
+  openDetail(next);
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDetail();
+  if (e.key === 'ArrowLeft') navRoom(-1);
+  if (e.key === 'ArrowRight') navRoom(1);
+});
+
+document.getElementById('detail').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('detail')) closeDetail();
+});
+
+var moodRooms = [
+  { image: 'assets/img001.png', title: '情绪卧室 · 一', desc: '午后暖阳，慵懒松弛，充满真实居家烟火气' },
+  { image: 'assets/img002.png', title: '情绪卧室 · 二', desc: '缤纷童趣，元气满满，满是青春玩乐气息' },
+  { image: 'assets/img003.png', title: '情绪卧室 · 三', desc: '都市静谧，沉稳硬朗，独享安逸独处时光' },
+  { image: 'assets/img004.png', title: '情绪卧室 · 四', desc: '随性杂乱，质朴真实，满是独居生活烟火气' }
+];
+
+var moodIndex = 0;
+
+function renderMood() {
+  var track = document.getElementById('moodTrack');
+  var dots = document.getElementById('moodDots');
+  if (!track) return;
+  track.innerHTML = '';
+  dots.innerHTML = '';
+  for (var i = 0; i < moodRooms.length; i++) {
+    var room = moodRooms[i];
+    var slide = document.createElement('div');
+    slide.className = 'mood-slide' + (i === 0 ? ' active' : '');
+    slide.innerHTML = '<img src="' + room.image + '" alt="' + room.title + '" loading="lazy"><div class="mood-content"><div class="mood-number">—— ' + (i + 1 < 10 ? '0' : '') + (i + 1) + '</div><div class="mood-title">' + room.title + '</div><div class="mood-desc">' + room.desc + '</div></div>';
+    track.appendChild(slide);
+    var dot = document.createElement('button');
+    dot.className = i === 0 ? 'active' : '';
+    dot.addEventListener('click', (function(idx) { return function() { goToMood(idx); }; })(i));
+    dots.appendChild(dot);
+  }
+  document.getElementById('moodCount').textContent = moodRooms.length;
+  updateMood();
+}
+
+function updateMood() {
+  var track = document.getElementById('moodTrack');
+  if (!track) return;
+  track.style.transform = 'translateX(-' + (moodIndex * 100) + '%)';
+  var slides = document.querySelectorAll('.mood-slide');
+  var dots = document.querySelectorAll('.mood-dots button');
+  for (var i = 0; i < slides.length; i++) {
+    slides[i].classList.toggle('active', i === moodIndex);
+    if (dots[i]) dots[i].classList.toggle('active', i === moodIndex);
+  }
+}
+
+function nextMood() { moodIndex = (moodIndex + 1) % moodRooms.length; updateMood(); }
+function prevMood() { moodIndex = (moodIndex - 1 + moodRooms.length) % moodRooms.length; updateMood(); }
+function goToMood(i) { moodIndex = i; updateMood(); }
+
+document.addEventListener('keydown', function(e) {
+  var mood = document.getElementById('mood');
+  if (!mood) return;
+  var rect = mood.getBoundingClientRect();
+  if (rect.top > window.innerHeight || rect.bottom < 0) return;
+  if (e.key === 'ArrowLeft') { e.preventDefault(); prevMood(); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); nextMood(); }
+});
+
+window.addEventListener('scroll', function() {
+  var h = document.getElementById('header');
+  if (window.scrollY > 80) h.classList.add('scrolled');
+  else h.classList.remove('scrolled');
+});
+
+document.querySelectorAll('.header-right a').forEach(function(a) {
+  a.addEventListener('click', function(e) {
+    e.preventDefault();
+    var target = a.getAttribute('href').slice(1);
+    var el = document.getElementById(target);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+    document.querySelectorAll('.header-right a').forEach(function(x) { x.classList.remove('active'); });
+    a.classList.add('active');
+  });
+});
+
+renderGrid();
+renderMood();
+</script>
+</body>
+</html>

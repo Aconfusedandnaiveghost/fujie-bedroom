@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "mode": "cold-start",
+  "platform": "douyin",
+  "content_type": "图文",
+  "created_at": "2026-06-25T13:17:00+08:00",
+  "rubric_version": 1,
+  "predictions_count": 0,
+  "buffer": 0,
+  "min_samples_for_bump": 10,
+  "retro_window_days": 3,
+  "data_collection": "manual",
+  "last_predict": null,
+  "last_retro": null
+}
